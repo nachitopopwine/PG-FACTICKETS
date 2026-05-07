@@ -405,7 +405,8 @@ const AvailableEvents = () => {
           />
         )}
       </div>
-      );
+    </div>
+  );
 };
 
-      export default AvailableEvents;
+export default AvailableEvents;
