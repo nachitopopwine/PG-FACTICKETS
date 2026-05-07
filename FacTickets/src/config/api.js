@@ -30,6 +30,3 @@ export const API_CONFIG = {
 export const buildApiUrl = (endpoint) => {
   return `${API_CONFIG.BASE_URL}${endpoint}`;
 };
-
-// ERROR DE COMPILACIÓN: Syntax error here
-syntax_error_api ::: 123;

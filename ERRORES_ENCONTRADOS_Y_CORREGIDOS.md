@@ -150,3 +150,74 @@
 ✅ **Frontend**: Todos los componentes React compilando correctamente  
 ✅ **Backend**: Proyecto Java compilando sin errores  
 ✅ **Dependencias**: Todas las dependencias resueltas correctamente
+
+---
+
+---
+
+## 8. **Error de Sintaxis en config/api.js** (NUEVO - CRÍTICO)
+- **Ubicación**: `FacTickets/src/config/api.js` última línea
+- **Error**: Línea de código con sintaxis inválida
+- **Descripción**: Se encontró una línea que no es código JavaScript válido: `syntax_error_api ::: 123;`
+- **Código Problemático**:
+  ```javascript
+  // ERROR DE COMPILACIÓN: Syntax error here
+  syntax_error_api ::: 123;
+  ```
+- **Código Corregido**: (Línea eliminada)
+- **Impacto**: Error crítico de compilación - El build del frontend fallaría
+
+---
+
+## 9. **Debug Statements (System.out.println/System.err.println)** (NUEVO - MEDIA)
+- **Ubicación**: Múltiples archivos Java
+- **Error**: 50+ instancias de `System.out.println()` y `System.err.println()` en código de producción
+- **Archivos Afectados**:
+  1. `EventController.java` - 7 instancias (líneas 68, 71, 74, 78, 79, 81)
+  2. `NotificationService.java` - 20+ instancias
+  3. `RenderDataSourceConfig.java` - 10+ instancias
+  4. `BackArquitecturaApplication.java` - 1 instancia
+  5. `DotenvConfig.java` - 2 instancias
+  6. `NotificationTestController.java` - 5 instancias
+- **Descripción**: Debug statements que no deberían estar en código de producción. Deberían usar un logger (SLF4J/Logback).
+- **Impacto**: Desorden en logs, dificulta debugging en producción
+- **Solución**: Reemplazar con logger apropiado o remover según corresponda
+
+---
+
+## RESUMEN TOTAL DE ERRORES
+
+| # | Archivo | Tipo de Error | Severidad | Estado |
+|---|---------|---------------|-----------|--------|
+| 1 | `App.jsx` | Import comentado | CRÍTICA | ✅ Corregido |
+| 2 | `AvailableEvents.jsx` | HTML malformado | CRÍTICA | ✅ Corregido |
+| 3 | `main.jsx` | Console.log extra | CRÍTICA | ✅ Corregido |
+| 4 | `Event.java` | Error de sintaxis | CRÍTICA | ✅ Corregido |
+| 5 | `pom.xml` | Dependencia comentada | CRÍTICA | ✅ Corregido |
+| 6 | `pom.xml` | Dependencia faltante | CRÍTICA | ✅ Corregido |
+| 7 | `EventService.java` | Import comentado | CRÍTICA | ✅ Corregido |
+| 8 | `api.js` | Error de sintaxis | CRÍTICA | ⏳ Pendiente |
+| 9 | Múltiples Java | Debug statements | MEDIA | ⏳ Pendiente |
+
+### Total de Errores: 9
+### Errores Críticos: 8
+### Errores de Media Severidad: 1
+### Errores Corregidos: 7
+### Errores Pendientes: 2
+
+---
+
+## Commit de Cambios
+
+**Commit ID**: `a33aaaabe3786452e35b57e0f1673df26973aa3a`  
+**Rama**: `appmod/java-upgrade-20260507144738`  
+**Cambios**: 8 archivos modificados, 774 inserciones, 5 eliminaciones
+
+### Archivos Modificados:
+1. `FacTickets/src/App.jsx` - Import descomentado
+2. `FacTickets/src/main.jsx` - Console.log eliminado
+3. `FacTickets/src/pages/client/AvailableEvents.jsx` - Divs corregidos
+4. `api/backArquitectura/pom.xml` - Dependencias agregadas/corregidas
+5. `api/backArquitectura/src/main/java/.../Event.java` - Sintaxis corregida
+6. `api/backArquitectura/src/main/java/.../EventService.java` - Import descomentado
+7. `ERRORES_ENCONTRADOS_Y_CORREGIDOS.md` - Documentación de errores
