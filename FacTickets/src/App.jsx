@@ -8,7 +8,7 @@ import Test from './pages/shared/Test.jsx';
 import TestNotifications from './pages/shared/TestNotifications.jsx';
 // Client pages
 import ClientPage from './pages/client/ClientPage.jsx';
-// import AvailableEvents from './pages/client/AvailableEvents.jsx';
+import AvailableEvents from './pages/client/AvailableEvents.jsx';
 import MyTickets from './pages/client/MyTickets.jsx';
 import PaymentConfirmation from './pages/client/PaymentConfirmation.jsx';
 import PaymentSuccess from './pages/client/PaymentSuccess.jsx';

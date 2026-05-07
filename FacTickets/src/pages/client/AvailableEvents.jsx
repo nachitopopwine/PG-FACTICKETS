@@ -250,9 +250,7 @@ const AvailableEvents = () => {
             <p className="text-lg text-gray-600">
               Descubre eventos increíbles y compra tus tickets
             </p>
-            <div> <
             <div className="w-24 h-1 bg-gradient-to-r from-orange-500 to-pink-500 mx-auto rounded-full mt-4"></div>
-            </div>
 
             {/* Filtros */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
