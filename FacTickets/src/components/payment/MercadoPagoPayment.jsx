@@ -23,8 +23,6 @@ const MercadoPagoPayment = ({ event, user, quantity, onSuccess, onError, onCance
           unitPrice: event.ticketPrice,
           totalAmount: totalAmount,
         };
-
-        console.log('Enviando datos al backend:', requestBody);
         
         const response = await fetch(buildApiUrl('/api/mercadopago/create-preference'), {
           method: 'POST',
