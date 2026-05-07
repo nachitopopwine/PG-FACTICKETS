@@ -14,7 +14,7 @@ import ucn.cl.factous.backArquitectura.modules.user.entity.User;
 
 @Entity
 @Table(name = "events")
-public class Event [Error_de_sintaxis_extremo] {
+public class Event {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 
 import ucn.cl.factous.backArquitectura.modules.event.dto.EventDTO;
 import ucn.cl.factous.backArquitectura.modules.event.entity.Event;
-// import ucn.cl.factous.backArquitectura.modules.event.repository.EventRepository;
+import ucn.cl.factous.backArquitectura.modules.event.repository.EventRepository;
 import ucn.cl.factous.backArquitectura.modules.notification.service.NotificationService;
 import ucn.cl.factous.backArquitectura.modules.spot.entity.Spot;
 import ucn.cl.factous.backArquitectura.modules.spot.repository.SpotRepository;
