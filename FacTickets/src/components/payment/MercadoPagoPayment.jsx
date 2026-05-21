@@ -1,13 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { initMercadoPago, Wallet } from '@mercadopago/sdk-react';
 import { buildApiUrl } from '../../config/api';
+import { ticketService } from '../../services/apiService';
+import { useApi } from '../../hooks/useApi';
+
+// MODO TESTING: Cambiar a 'true' para usar pago simplificado sin Mercado Pago
+const TESTING_MODE = true;
 
 const MercadoPagoPayment = ({ event, user, quantity, onSuccess, onError, onCancel }) => {
   const [preferenceId, setPreferenceId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const { loading: apiLoading, error: apiError, executeRequest } = useApi();
 
+  // MERCADO PAGO: Obtener ID de preferencia (código original)
   useEffect(() => {
+    if (TESTING_MODE) {
+      setLoading(false);
+      return;
+    }
+
     const fetchPreferenceId = async () => {
       try {
         setLoading(true);
@@ -43,10 +55,8 @@ const MercadoPagoPayment = ({ event, user, quantity, onSuccess, onError, onCance
           data = await response.json();
           setPreferenceId(data.id || data);
         } else {
-          // Si la respuesta es texto plano (como en el backend actual)
           data = await response.text();
           
-          // Verificar si la respuesta es un ID válido o un mensaje de error
           if (data.startsWith('Error:') || data.includes('Error')) {
             throw new Error(data);
           }
@@ -67,8 +77,10 @@ const MercadoPagoPayment = ({ event, user, quantity, onSuccess, onError, onCance
     }
   }, [event, user, quantity]);
 
+  // MERCADO PAGO: Inicializar con Public Key (código original)
   useEffect(() => {
-    // Inicializar MercadoPago con tu Public Key
+    if (TESTING_MODE) return;
+
     try {
       const publicKey = import.meta.env.VITE_MERCADOPAGO_PUBLIC_KEY;
       
@@ -96,11 +108,44 @@ const MercadoPagoPayment = ({ event, user, quantity, onSuccess, onError, onCance
     }).format(price);
   };
 
-  if (loading) {
+  // TESTING: Pago simplificado sin Mercado Pago
+  const handleTestingPayment = async () => {
+    try {
+      setError('');
+      
+      const ticketData = {
+        eventId: event.id,
+        userId: user.id,
+        quantity: quantity,
+        eventName: event.eventName,
+        ticketPrice: event.ticketPrice,
+        totalAmount: event.ticketPrice * quantity,
+      };
+
+      await executeRequest(() => ticketService.purchase(ticketData));
+      
+      if (onSuccess) {
+        onSuccess({
+          success: true,
+          message: 'Tickets comprados correctamente (TESTING MODE)'
+        });
+      }
+    } catch (err) {
+      const errorMsg = err.message || 'Error al comprar los tickets';
+      setError(errorMsg);
+      if (onError) onError(new Error(errorMsg));
+    }
+  };
+
+  const totalAmount = event.ticketPrice * quantity;
+
+  if (loading || apiLoading) {
     return (
       <div className="flex justify-center items-center py-8">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
-        <span className="ml-3 text-gray-600">Preparando el pago...</span>
+        <span className="ml-3 text-gray-600">
+          {TESTING_MODE ? 'Procesando compra (TESTING)...' : 'Preparando el pago...'}
+        </span>
       </div>
     );
   }
@@ -129,6 +174,59 @@ const MercadoPagoPayment = ({ event, user, quantity, onSuccess, onError, onCance
     );
   }
 
+  // TESTING MODE: Mostrar botón simple
+  if (TESTING_MODE) {
+    return (
+      <div className="space-y-6">
+        <div className="bg-yellow-50 border border-yellow-300 rounded-lg p-3 text-sm text-yellow-800">
+          ⚠️ MODO TESTING: Pago sin Mercado Pago (Cambiar TESTING_MODE a false en el código)
+        </div>
+
+        <div className="bg-blue-50 rounded-lg p-4">
+          <h4 className="font-semibold text-gray-800 mb-2">Resumen de compra:</h4>
+          <div className="space-y-1 text-sm text-gray-600">
+            <div className="flex justify-between">
+              <span>Evento:</span>
+              <span className="font-medium">{event.eventName}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Cantidad:</span>
+              <span className="font-medium">{quantity} ticket(s)</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Precio unitario:</span>
+              <span className="font-medium">{formatPrice(event.ticketPrice)}</span>
+            </div>
+            <div className="border-t border-blue-200 pt-2 mt-2">
+              <div className="flex justify-between text-lg font-bold text-green-600">
+                <span>Total:</span>
+                <span>{formatPrice(totalAmount)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex gap-3">
+          <button
+            onClick={onCancel}
+            disabled={apiLoading}
+            className="flex-1 bg-gray-500 hover:bg-gray-600 disabled:bg-gray-400 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={handleTestingPayment}
+            disabled={apiLoading}
+            className="flex-1 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 disabled:from-gray-400 disabled:to-gray-400 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300"
+          >
+            {apiLoading ? 'Procesando...' : 'Confirmar Compra'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // MERCADO PAGO: Mostrar Wallet (código original)
   if (!preferenceId) {
     return (
       <div className="space-y-4">
@@ -147,7 +245,6 @@ const MercadoPagoPayment = ({ event, user, quantity, onSuccess, onError, onCance
 
   return (
     <div className="space-y-6">
-      {/* Resumen de la compra */}
       <div className="bg-blue-50 rounded-lg p-4">
         <h4 className="font-semibold text-gray-800 mb-2">Resumen de compra:</h4>
         <div className="space-y-1 text-sm text-gray-600">
@@ -166,13 +263,12 @@ const MercadoPagoPayment = ({ event, user, quantity, onSuccess, onError, onCance
           <div className="border-t border-blue-200 pt-2 mt-2">
             <div className="flex justify-between text-lg font-bold text-green-600">
               <span>Total:</span>
-              <span>{formatPrice(event.ticketPrice * quantity)}</span>
+              <span>{formatPrice(totalAmount)}</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Wallet de MercadoPago */}
       <div className="bg-white rounded-lg p-6 border border-gray-200 shadow-sm">
         <h4 className="font-semibold text-gray-800 mb-4 text-center">
           Completa tu pago con MercadoPago
@@ -185,13 +281,12 @@ const MercadoPagoPayment = ({ event, user, quantity, onSuccess, onError, onCance
             <Wallet 
               initialization={{ 
                 preferenceId: preferenceId,
-                redirectMode: 'self' // Redirige en la misma pestaña
+                redirectMode: 'self'
               }}
               customization={{
                 texts: {
                   valueProp: 'smart_option'
                 }
-                // Removido buttonBackground deprecated
               }}
               onSubmit={onSuccess}
               onError={onError}
@@ -200,7 +295,6 @@ const MercadoPagoPayment = ({ event, user, quantity, onSuccess, onError, onCance
         </div>
       </div>
 
-      {/* Botón para cancelar */}
       <button
         onClick={onCancel}
         className="w-full bg-gray-500 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300"

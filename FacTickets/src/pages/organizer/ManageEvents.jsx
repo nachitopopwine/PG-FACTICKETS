@@ -1,18 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { buildApiUrl } from '../../config/api';
+import { eventService } from '../../services/apiService';
+import { useApi } from '../../hooks/useApi';
 
 const ManageEvents = () => {
   const navigate = useNavigate();
+  const { loading, error, executeRequest, setError } = useApi();
   const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [editingEvent, setEditingEvent] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    // Verificar usuario logueado
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       const userData = JSON.parse(storedUser);
@@ -22,72 +21,43 @@ const ManageEvents = () => {
       return;
     }
 
-    fetchOrganizerEvents();
+    loadOrganizerEvents();
   }, []);
 
-  const fetchOrganizerEvents = async () => {
+  const loadOrganizerEvents = async () => {
     const currentUser = user || (localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null);
 
     if (!currentUser || !currentUser.id) {
       setError('No se pudo obtener la información del usuario');
-      setLoading(false);
       return;
     }
 
-    setLoading(true);
-    setError('');
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BACKEND}/events/all-events`);
-      if (response.ok) {
-        const allEvents = await response.json();
-        const organizerEvents = allEvents.filter(e => e.organizerId === currentUser.id);
-        setEvents(organizerEvents);
-      } else {
-        setError('Error al cargar los eventos');
-      }
+      const allEvents = await executeRequest(() => eventService.getAllEvents());
+      const organizerEvents = allEvents.filter(e => e.organizerId === currentUser.id);
+      setEvents(organizerEvents);
     } catch (err) {
-      setError('Error de conexión al cargar eventos');
-    } finally {
-      setLoading(false);
+      setError('Error al cargar eventos');
     }
   };
 
   const handleDeleteEvent = async (eventId) => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BACKEND}/events/${eventId}`, {
-        method: 'DELETE'
-      });
-
-      if (response.ok) {
-        setEvents(events.filter(event => event.id !== eventId));
-        setDeleteConfirm(null);
-      } else {
-        setError('Error al eliminar el evento');
-      }
+      await executeRequest(() => eventService.delete(eventId), false);
+      setEvents(events.filter(event => event.id !== eventId));
+      setDeleteConfirm(null);
     } catch (err) {
-      setError('Error de conexión al eliminar evento');
+      setError('Error al eliminar evento');
     }
   };
 
   const handleEditEvent = async (eventData) => {
     try {
-      const response = await fetch(buildApiUrl(`/events/${eventData.id}`), {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(eventData)
-      });
-
-      if (response.ok) {
-        const updatedEvent = await response.json();
-        setEvents(events.map(event => event.id === updatedEvent.id ? updatedEvent : event));
-        setEditingEvent(null);
-      } else {
-        setError('Error al actualizar el evento');
-      }
+      const updatedEvent = await executeRequest(() => eventService.update(eventData.id, eventData), false);
+      setEvents(events.map(event => event.id === updatedEvent.id ? updatedEvent : event));
+      setEditingEvent(null);
     } catch (err) {
-      setError('Error de conexión al actualizar evento');
+      setError('Error al actualizar evento');
     }
   };
 
@@ -272,7 +242,7 @@ const ManageEvents = () => {
               Mis Eventos
             </h2>
             <p className="text-lg text-gray-600">
-              Gestiona, edita y controla todos tus eventos {varr}
+              Gestiona, edita y controla todos tus eventos
             </p>
             <div className="w-24 h-1 bg-gradient-to-r from-orange-500 to-pink-500 mx-auto rounded-full mt-4"></div>
           </div>

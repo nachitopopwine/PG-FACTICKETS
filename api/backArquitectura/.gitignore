@@ -35,3 +35,8 @@ build/
 ### Environment Variables ###
 .env
 .env.example
+
+### Base de Datos Local ###
+*.db
+*.sqlite
+factickets.db

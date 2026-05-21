@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MercadoPagoPayment from '../../components/payment/MercadoPagoPayment';
-import { buildApiUrl } from '../../config/api';
+import { eventService } from '../../services/apiService';
+import { useApi } from '../../hooks/useApi';
 
 const AvailableEvents = () => {
   const navigate = useNavigate();
+  const { loading, error, executeRequest } = useApi();
   const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedEvent, setSelectedEvent] = useState(null);
@@ -31,7 +31,6 @@ const AvailableEvents = () => {
   ];
 
   useEffect(() => {
-    // Verificar usuario logueado
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       const userData = JSON.parse(storedUser);
@@ -41,24 +40,15 @@ const AvailableEvents = () => {
       return;
     }
 
-    fetchEvents();
+    loadEvents();
   }, []);
 
-  const fetchEvents = async () => {
-    setLoading(true);
-    setError('');
+  const loadEvents = async () => {
     try {
-      const response = await fetch(buildApiUrl('/events'));
-      if (response.ok) {
-        const eventsData = await response.json();
-        setEvents(eventsData);
-      } else {
-        setError('Error al cargar los eventos');
-      }
+      const data = await executeRequest(() => eventService.getAll());
+      setEvents(data);
     } catch (err) {
-      setError('Error de conexión al cargar eventos');
-    } finally {
-      setLoading(false);
+      console.error('Error loading events:', err);
     }
   };
 

@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { buildApiUrl } from '../../config/api';
+import { eventService, spotService } from '../../services/apiService';
+import { useApi } from '../../hooks/useApi';
 
 const CreateEvent = () => {
   const navigate = useNavigate();
+  const { loading, error, executeRequest, setError } = useApi();
   const [spots, setSpots] = useState([]);
   const [user, setUser] = useState(null);
   const [formData, setFormData] = useState({
@@ -17,8 +19,6 @@ const CreateEvent = () => {
     ticketPrice: '',
     capacity: ''
   });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
 
   const categories = [
     'Música',
@@ -38,7 +38,6 @@ const CreateEvent = () => {
 
   // Cargar locales disponibles al montar el componente
   useEffect(() => {
-    // Verificar usuario logueado
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       const userData = JSON.parse(storedUser);
@@ -52,20 +51,15 @@ const CreateEvent = () => {
       return;
     }
     
-    fetchSpots();
+    loadSpots();
   }, []);
 
-  const fetchSpots = async () => {
+  const loadSpots = async () => {
     try {
-      const response = await fetch(buildApiUrl('/spots'));
-      if (response.ok) {
-        const spotsData = await response.json();
-        setSpots(spotsData);
-      } else {
-        setError('Error al cargar los locales disponibles');
-      }
+      const data = await executeRequest(() => spotService.getAll());
+      setSpots(data);
     } catch (err) {
-      setError('Error de conexión al cargar locales');
+      console.error('Error loading spots:', err);
     }
   };
 
@@ -79,10 +73,8 @@ const CreateEvent = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
 
-    // Preparar datos para enviar
     const eventData = {
       ...formData,
       spotId: parseInt(formData.spotId),
@@ -91,25 +83,10 @@ const CreateEvent = () => {
     };
 
     try {
-      const response = await fetch(buildApiUrl('/events'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(eventData)
-      });
-
-      if (response.ok) {
-        // Redirigir de vuelta a la página del organizador con mensaje de éxito
-        navigate('/event-owner', { state: { message: 'Evento creado exitosamente' } });
-      } else {
-        const errorData = await response.text();
-        setError('Error al crear el evento: ' + errorData);
-      }
+      await executeRequest(() => eventService.create(eventData), false);
+      navigate('/event-owner', { state: { message: 'Evento creado exitosamente' } });
     } catch (err) {
-      setError('Error de conexión: ' + err.message);
-    } finally {
-      setLoading(false);
+      setError('Error al crear evento: ' + err.message);
     }
   };
 

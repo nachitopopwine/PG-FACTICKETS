@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { authService } from '../../services/apiService';
+import { useApi } from '../../hooks/useApi';
 
 const Login = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -9,9 +11,9 @@ const Login = () => {
     password: '',
     role: 'cliente'
   });
-  const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const navigate = useNavigate();
+  const { loading, executeRequest, setError } = useApi();
 
   const redirectByRole = (user) => {
     switch (user.role) {
@@ -40,55 +42,32 @@ const Login = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
-      setLoading(true);
-      const response = await fetch(`${import.meta.env.VITE_API_BACKEND}/auth/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: formData.email,
-          password: formData.password
-        }),
-      });
-
-      const data = await response.json();
+      const data = await executeRequest(
+        () => authService.login(formData.email, formData.password),
+        false
+      );
       
-      if (response.ok && data.success) {
+      if (data.success) {
         setMessage(data.message);
         localStorage.setItem('user', JSON.stringify(data.user));
-        // Redirigir según el role del usuario
         setTimeout(() => redirectByRole(data.user), 1000);
       } else {
         setMessage(data.message || 'Error al iniciar sesión');
       }
     } catch (error) {
-      setMessage(`Error de conexión: ${error.message}`);
-    } finally {
-      setLoading(false);
+      setMessage(`Error: ${error.message}`);
     }
   };
 
   const handleRegister = async (e) => {
     e.preventDefault();
     try {
-      setLoading(true);
-      const response = await fetch(`${import.meta.env.VITE_API_BACKEND}/auth/register`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          password: formData.password,
-          role: formData.role
-        }),
-      });
+      const data = await executeRequest(
+        () => authService.register(formData.name, formData.email, formData.password, formData.role),
+        false
+      );
 
-      const data = await response.json();
-
-      if (response.ok && data.success) {
+      if (data.success) {
         setMessage(data.message);
         localStorage.setItem('user', JSON.stringify(data.user));
         setTimeout(() => redirectByRole(data.user), 1000);
@@ -96,9 +75,7 @@ const Login = () => {
         setMessage(data.message || 'Error al registrar usuario');
       }
     } catch (error) {
-      setMessage(`Error de conexión: ${error.message}`);
-    } finally {
-      setLoading(false);
+      setMessage(`Error: ${error.message}`);
     }
   };
 

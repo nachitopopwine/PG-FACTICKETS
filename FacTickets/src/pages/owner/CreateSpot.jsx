@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { buildApiUrl } from '../../config/api';
+import { spotService } from '../../services/apiService';
+import { useApi } from '../../hooks/useApi';
 
 const CreateSpot = () => {
   const navigate = useNavigate();
+  const { loading, error, executeRequest, setError } = useApi();
   const [user, setUser] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
     location: '',
     ownerId: ''
   });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
 
   useEffect(() => {
     // Verificar usuario logueado
@@ -39,29 +39,13 @@ const CreateSpot = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
 
     try {
-      const response = await fetch(buildApiUrl('/spots'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData)
-      });
-
-      if (response.ok) {
-        // Redirigir de vuelta a la página del propietario con mensaje de éxito
-        navigate('/spot-owner', { state: { message: 'Local creado exitosamente' } });
-      } else {
-        const errorData = await response.text();
-        setError('Error al crear el local: ' + errorData);
-      }
+      await executeRequest(() => spotService.create(formData), false);
+      navigate('/spot-owner', { state: { message: 'Local creado exitosamente' } });
     } catch (err) {
-      setError('Error de conexión: ' + err.message);
-    } finally {
-      setLoading(false);
+      setError('Error al crear local: ' + err.message);
     }
   };
 

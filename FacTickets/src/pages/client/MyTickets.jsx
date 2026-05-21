@@ -1,19 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { buildApiUrl } from '../../config/api';
+import { ticketService, eventService } from '../../services/apiService';
+import { useApi } from '../../hooks/useApi';
 
 const MyTickets = () => {
   const navigate = useNavigate();
+  const { loading, error, executeRequest } = useApi();
   const [tickets, setTickets] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [events, setEvents] = useState({});
   const [user, setUser] = useState(null);
   const [showQRModal, setShowQRModal] = useState(false);
   const [selectedTickets, setSelectedTickets] = useState([]);
 
   useEffect(() => {
-    // Obtener usuario del localStorage
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       const userData = JSON.parse(storedUser);
@@ -23,52 +22,37 @@ const MyTickets = () => {
       return;
     }
     
-    fetchUserTickets();
+    loadUserTickets();
   }, []);
 
-  const fetchUserTickets = async () => {
-    // Obtener usuario del localStorage si no está en el state
+  const loadUserTickets = async () => {
     const currentUser = user || (localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null);
     
     if (!currentUser || !currentUser.id) {
-      setError('No se pudo obtener la información del usuario');
-      setLoading(false);
+      console.error('No user found');
       return;
     }
 
-    setLoading(true);
-    setError('');
     try {
-      const response = await fetch(buildApiUrl(`/tickets/user/${currentUser.id}`));
+      const ticketsData = await executeRequest(() => ticketService.getByUser(currentUser.id));
+      setTickets(ticketsData);
       
-      if (response.ok) {
-        const ticketsData = await response.json();
-        setTickets(ticketsData);
-        
-        // Obtener información de eventos
-        const eventIds = [...new Set(ticketsData.map(ticket => ticket.eventId))];
-        const eventDetails = {};
-        
-        for (const eventId of eventIds) {
-          try {
-            const eventResponse = await fetch(buildApiUrl(`/events/${eventId}`));
-            if (eventResponse.ok) {
-              const eventData = await eventResponse.json();
-              eventDetails[eventId] = eventData;
-            }
-          } catch (err) {
-            console.error(`Error fetching event ${eventId}:`, err);
-          }
+      // Cargar detalles de eventos
+      const eventIds = [...new Set(ticketsData.map(ticket => ticket.eventId))];
+      const eventDetails = {};
+      
+      for (const eventId of eventIds) {
+        try {
+          const eventData = await eventService.getById(eventId);
+          eventDetails[eventId] = eventData;
+        } catch (err) {
+          console.error(`Error fetching event ${eventId}:`, err);
         }
-        
-        setEvents(eventDetails);
-      } else {
-        setError('Error al cargar los tickets');
       }
+      
+      setEvents(eventDetails);
     } catch (err) {
-      setError('Error de conexión al cargar tickets');
-    } finally {
-      setLoading(false);
+      console.error('Error loading tickets:', err);
     }
   };
 

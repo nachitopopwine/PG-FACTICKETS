@@ -1,19 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { buildApiUrl } from '../../config/api';
+import { eventService, spotService } from '../../services/apiService';
+import { useApi } from '../../hooks/useApi';
 
 const SpotEvents = () => {
   const navigate = useNavigate();
+  const { loading, error, executeRequest } = useApi();
   const [events, setEvents] = useState([]);
   const [spots, setSpots] = useState([]);
   const [selectedSpotId, setSelectedSpotId] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
   const [user, setUser] = useState(null);
 
   // Cargar locales del propietario al montar el componente
   useEffect(() => {
-    // Verificar usuario logueado
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       const userData = JSON.parse(storedUser);
@@ -23,57 +22,41 @@ const SpotEvents = () => {
       return;
     }
     
-    fetchOwnerSpots();
+    loadOwnerSpots();
   }, []);
 
   // Cargar eventos cuando se selecciona un local
   useEffect(() => {
     if (selectedSpotId) {
-      fetchSpotEvents(selectedSpotId);
+      loadSpotEvents(selectedSpotId);
     }
   }, [selectedSpotId]);
 
-  const fetchOwnerSpots = async () => {
+  const loadOwnerSpots = async () => {
     const currentUser = user || (localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null);
     
     if (!currentUser || !currentUser.id) {
-      setError('No se pudo obtener la información del usuario');
+      console.error('No user found');
       return;
     }
     try {
-      const response = await fetch(buildApiUrl(`/spots/owner/${currentUser.id}`));
-      if (response.ok) {
-        const spotsData = await response.json();
-        setSpots(spotsData);
-        // Si hay locales, seleccionar el primero por defecto
-        if (spotsData.length > 0) {
-          setSelectedSpotId(spotsData[0].id.toString());
-        }
-      } else {
-        setError('Error al cargar los locales');
+      const spotsData = await executeRequest(() => spotService.getByOwner(currentUser.id));
+      setSpots(spotsData);
+      if (spotsData.length > 0) {
+        setSelectedSpotId(spotsData[0].id.toString());
       }
     } catch (err) {
-      setError('Error de conexión al cargar locales');
+      console.error('Error loading spots:', err);
     }
   };
 
-  const fetchSpotEvents = async (spotId) => {
-    setLoading(true);
-    setError('');
+  const loadSpotEvents = async (spotId) => {
     try {
-      const response = await fetch(buildApiUrl(`/events/spot/${spotId}`));
-      if (response.ok) {
-        const eventsData = await response.json();
-        setEvents(eventsData);
-      } else {
-        setError('Error al cargar los eventos');
-        setEvents([]);
-      }
+      const eventsData = await executeRequest(() => eventService.getBySpot(spotId));
+      setEvents(eventsData);
     } catch (err) {
-      setError('Error de conexión al cargar eventos');
       setEvents([]);
-    } finally {
-      setLoading(false);
+      console.error('Error loading events:', err);
     }
   };
 
